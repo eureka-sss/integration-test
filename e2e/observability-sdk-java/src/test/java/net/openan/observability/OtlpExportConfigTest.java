@@ -1,113 +1,85 @@
 package net.openan.observability;
 
 import org.junit.jupiter.api.*;
-
 import java.time.Duration;
 import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * FIT-obs-sdk-otlp-config-001~005: OTLP exporter configuration.
- * Verifies gRPC/HTTP protocol selection, headers, mTLS, export timeout, and flush behavior.
- */
 @DisplayName("OTLP Export Config Tests")
+@Tag("feature:observability-sdk-java") @Tag("environment:offline") @Tag("components:observability-sdk-java")
 class OtlpExportConfigTest {
 
-    @AfterEach
-    void cleanup() {
-        // Each test creates and closes its own SDK instance
-    }
-
-    /** FIT-obs-sdk-otlp-config-001: gRPC protocol endpoint. */
     @Test
-    @DisplayName("FIT-obs-sdk-otlp-config-001: gRPC protocol")
+    @DisplayName("FIT-observability-sdk-java-otlp-config-001: gRPC protocol")
+    @Tag("priority:P0") @Tag("execution:smoke")
     void grpcProtocolConfig() {
-        SdkConfig config = SdkConfig.builder()
-                .endpoint("http://127.0.0.1:4317")
-                .protocol("grpc")
-                .serviceName("test-grpc")
-                .enabled(true)
-                .build();
-        try (ObservabilitySdk sdk = ObservabilitySdk.start(config)) {
-            assertTrue(sdk.isEnabled(), "SDK should be enabled");
+        var config = SdkConfig.builder()
+                .endpoint("http://127.0.0.1:4317").protocol("grpc")
+                .serviceName("test-grpc").enabled(true).build();
+        try (var sdk = ObservabilitySdk.start(config)) {
+            assertTrue(sdk.isEnabled());
             sdk.flush(1, java.util.concurrent.TimeUnit.SECONDS);
         }
     }
 
-    /** FIT-obs-sdk-otlp-config-002: HTTP/Protobuf protocol endpoint. */
     @Test
-    @DisplayName("FIT-obs-sdk-otlp-config-002: HTTP/Protobuf protocol")
+    @DisplayName("FIT-observability-sdk-java-otlp-config-002: HTTP/Protobuf protocol")
+    @Tag("priority:P1") @Tag("execution:full")
     void httpProtocolConfig() {
-        SdkConfig config = SdkConfig.builder()
-                .endpoint("http://127.0.0.1:4318")
-                .protocol("http/protobuf")
-                .serviceName("test-http")
-                .enabled(true)
-                .build();
-        try (ObservabilitySdk sdk = ObservabilitySdk.start(config)) {
-            assertTrue(sdk.isEnabled(), "SDK should be enabled");
+        var config = SdkConfig.builder()
+                .endpoint("http://127.0.0.1:4318").protocol("http/protobuf")
+                .serviceName("test-http").enabled(true).build();
+        try (var sdk = ObservabilitySdk.start(config)) {
+            assertTrue(sdk.isEnabled());
             sdk.flush(1, java.util.concurrent.TimeUnit.SECONDS);
         }
     }
 
-    /** FIT-obs-sdk-otlp-config-003: custom headers. */
     @Test
-    @DisplayName("FIT-obs-sdk-otlp-config-003: custom headers")
+    @DisplayName("FIT-observability-sdk-java-otlp-config-003: custom headers")
+    @Tag("priority:P1") @Tag("execution:full")
     void customHeaders() {
-        SdkConfig config = SdkConfig.builder()
-                .endpoint("http://127.0.0.1:4318")
-                .protocol("http/protobuf")
-                .serviceName("test-headers")
-                .header("X-Test-Header", "value1")
-                .header("Authorization", "Bearer test-token")
-                .enabled(true)
-                .build();
-        try (ObservabilitySdk sdk = ObservabilitySdk.start(config)) {
+        var config = SdkConfig.builder()
+                .endpoint("http://127.0.0.1:4318").protocol("http/protobuf")
+                .header("X-Custom", "value").header("Authorization", "Bearer token")
+                .serviceName("test-headers").enabled(true).build();
+        try (var sdk = ObservabilitySdk.start(config)) {
             assertTrue(sdk.isEnabled());
             sdk.flush(1, java.util.concurrent.TimeUnit.SECONDS);
         }
     }
 
-    /** FIT-obs-sdk-otlp-config-004: export timeout. */
     @Test
-    @DisplayName("FIT-obs-sdk-otlp-config-004: export timeout")
+    @DisplayName("FIT-observability-sdk-java-otlp-config-004: export timeout")
+    @Tag("priority:P2") @Tag("execution:full")
     void exportTimeout() {
-        SdkConfig config = SdkConfig.builder()
-                .endpoint("http://127.0.0.1:4318")
-                .protocol("http/protobuf")
-                .serviceName("test-timeout")
+        var config = SdkConfig.builder()
+                .endpoint("http://127.0.0.1:4317").protocol("grpc")
                 .exportTimeout(Duration.ofSeconds(5))
-                .enabled(true)
-                .build();
-        try (ObservabilitySdk sdk = ObservabilitySdk.start(config)) {
+                .serviceName("test-timeout").enabled(true).build();
+        try (var sdk = ObservabilitySdk.start(config)) {
             assertTrue(sdk.isEnabled());
             sdk.flush(1, java.util.concurrent.TimeUnit.SECONDS);
         }
     }
 
-    /** FIT-obs-sdk-otlp-config-005: flush returns false on unreachable endpoint. */
     @Test
-    @DisplayName("FIT-obs-sdk-otlp-config-005: flush on unreachable endpoint")
+    @DisplayName("FIT-observability-sdk-java-otlp-config-005: flush on unreachable endpoint")
+    @Tag("priority:P1") @Tag("execution:full")
     void flushOnUnreachableEndpoint() {
-        SdkConfig config = SdkConfig.builder()
-                .endpoint("http://127.0.0.1:59999")
-                .protocol("http/protobuf")
-                .serviceName("test-unreachable")
-                .enabled(true)
-                .build();
-        try (ObservabilitySdk sdk = ObservabilitySdk.start(config)) {
-            Observability obs = sdk.observe();
-            try (ObservationSpan span = obs.trace("SendMessage", SignalKind.CLIENT,
+        var config = SdkConfig.builder()
+                .endpoint("http://127.0.0.1:59999").protocol("http/protobuf")
+                .serviceName("test-unreachable").enabled(true).build();
+        try (var sdk = ObservabilitySdk.start(config)) {
+            var obs = sdk.observe();
+            try (var span = obs.trace("SendMessage", SignalKind.CLIENT,
                     Map.of("gen_ai.agent.a2a.operation.name", "SendMessage",
-                            "gen_ai.agent.a2at.extension.name", "task-t"))) {
+                            "gen_ai.agent.a2at.extension.name", "task-t",
+                            "gen_ai.agent.a2at.task.type", "fault-diagnosis"))) {
                 span.ok();
             }
-            // flush may timeout but should not throw
-            boolean result = sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
-            // On unreachable endpoint, flush may return false or true (depending on batching)
-            // The key assertion is that it does not throw
-            assertDoesNotThrow(() -> sdk.flush(1, java.util.concurrent.TimeUnit.SECONDS));
+            boolean flushed = sdk.flush(2, java.util.concurrent.TimeUnit.SECONDS);
+            assertFalse(flushed, "flush should return false on unreachable endpoint");
         }
     }
 }
